@@ -38,3 +38,9 @@ max_session_duration = 14400 # ie 4 hours
 # See: /gds-aidr/iam/team-role-assignments in the Production account.
 # To update who has access to which role, update the SSM parameter and
 # run terraform apply.
+
+# Team roles given read access to the reference data library. Separate from
+# data_lake_reader_role_names: the reference corpus is observed, non-synthetic
+# material and carries a different classification. Empty until the compliance
+# review concludes who may read it.
+reference_data_lake_reader_role_names = []
