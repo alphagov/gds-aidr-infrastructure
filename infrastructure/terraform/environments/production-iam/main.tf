@@ -139,6 +139,23 @@ data "terraform_remote_state" "data_lake" {
   }
 }
 
+# --------------------------------------------------------------------------
+# Remote state: reference data library
+# --------------------------------------------------------------------------
+# The reference library is applied separately in the reference-data-lake
+# environment. Reading its outputs here keeps the bucket and key names in one
+# place, as with the synthetic lake above.
+
+data "terraform_remote_state" "reference_data_lake" {
+  backend = "s3"
+
+  config = {
+    bucket = "gds-aidr-terraform-state-production"
+    key    = "reference-data-lake/terraform.tfstate"
+    region = "eu-west-2"
+  }
+}
+
 module "iam_development" {
   source = "../../modules/iam-centralised"
 
@@ -203,6 +220,12 @@ module "iam_development" {
   data_lake_kms_key_arn       = data.terraform_remote_state.data_lake.outputs.kms_key_arn
   data_lake_dataset_prefix    = data.terraform_remote_state.data_lake.outputs.dataset_prefix
   data_lake_metadata_prefix   = data.terraform_remote_state.data_lake.outputs.metadata_prefix
+
+  reference_data_lake_reader_role_names = var.reference_data_lake_reader_role_names
+  reference_data_lake_bucket_arn        = data.terraform_remote_state.reference_data_lake.outputs.bucket_arn
+  reference_data_lake_kms_key_arn       = data.terraform_remote_state.reference_data_lake.outputs.kms_key_arn
+  reference_data_lake_dataset_prefix    = data.terraform_remote_state.reference_data_lake.outputs.dataset_prefix
+  reference_data_lake_metadata_prefix   = data.terraform_remote_state.reference_data_lake.outputs.metadata_prefix
 
   max_session_duration = var.max_session_duration
 
@@ -278,6 +301,12 @@ module "iam_staging" {
   data_lake_dataset_prefix    = data.terraform_remote_state.data_lake.outputs.dataset_prefix
   data_lake_metadata_prefix   = data.terraform_remote_state.data_lake.outputs.metadata_prefix
 
+  reference_data_lake_reader_role_names = var.reference_data_lake_reader_role_names
+  reference_data_lake_bucket_arn        = data.terraform_remote_state.reference_data_lake.outputs.bucket_arn
+  reference_data_lake_kms_key_arn       = data.terraform_remote_state.reference_data_lake.outputs.kms_key_arn
+  reference_data_lake_dataset_prefix    = data.terraform_remote_state.reference_data_lake.outputs.dataset_prefix
+  reference_data_lake_metadata_prefix   = data.terraform_remote_state.reference_data_lake.outputs.metadata_prefix
+
   max_session_duration = var.max_session_duration
 
   tags = {
@@ -352,6 +381,12 @@ module "iam_production" {
   data_lake_kms_key_arn       = data.terraform_remote_state.data_lake.outputs.kms_key_arn
   data_lake_dataset_prefix    = data.terraform_remote_state.data_lake.outputs.dataset_prefix
   data_lake_metadata_prefix   = data.terraform_remote_state.data_lake.outputs.metadata_prefix
+
+  reference_data_lake_reader_role_names = var.reference_data_lake_reader_role_names
+  reference_data_lake_bucket_arn        = data.terraform_remote_state.reference_data_lake.outputs.bucket_arn
+  reference_data_lake_kms_key_arn       = data.terraform_remote_state.reference_data_lake.outputs.kms_key_arn
+  reference_data_lake_dataset_prefix    = data.terraform_remote_state.reference_data_lake.outputs.dataset_prefix
+  reference_data_lake_metadata_prefix   = data.terraform_remote_state.reference_data_lake.outputs.metadata_prefix
 
   max_session_duration = var.max_session_duration
 
