@@ -1,4 +1,4 @@
-# data-lake/main.tf
+# environments/data-lake/main.tf
 #
 # The synthetic data lake. One bucket holds the datasets and their metadata
 # under separate prefixes. Lake Formation governs access to the metadata so it
