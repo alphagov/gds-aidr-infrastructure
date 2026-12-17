@@ -60,7 +60,8 @@ resource "aws_s3_bucket_ownership_controls" "data_lake" {
 # and audited separately from the bucket.
 
 resource "aws_kms_key" "data_lake" {
-  description             = "Encryption key for the synthetic data lake."
+  # description             = "Encryption key for the synthetic data lake."
+  description             = var.kms_key_description
   enable_key_rotation     = true
   deletion_window_in_days = 30
 

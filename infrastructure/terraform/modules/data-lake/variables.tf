@@ -58,6 +58,11 @@ variable "audit_log_retention_days" {
   default     = 365
 }
 
+variable "kms_key_description" {
+  description = "Description recorded on the customer managed key. The default is the synthetic lake wording, so the existing lake is unchanged; the reference library passes its own."
+  type        = string
+  default     = "Encryption key for the synthetic data lake."
+}
 
 variable "tags" {
   description = "Tags applied to all resources created by this module."

@@ -78,6 +78,7 @@ module "reference_data_lake" {
   lakeformation_register_role_arn    = var.lakeformation_register_role_arn
 
   audit_log_retention_days = var.audit_log_retention_days
+  kms_key_description      = "Encryption key for the reference data library."
 
   tags = {
     Environment     = "production"
