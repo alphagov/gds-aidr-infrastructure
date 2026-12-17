@@ -42,4 +42,4 @@ audit_log_retention_days = 365
 # Role accountable for the reference data library. Recorded as the Owner tag on
 # the bucket, the KMS key, the audit log group and the Lake Formation
 # registration role. Required: there is no default.
-owner = "REPLACE_WITH_ACCOUNTABLE_ROLE"
+owner = "gds-aidr-admin"
