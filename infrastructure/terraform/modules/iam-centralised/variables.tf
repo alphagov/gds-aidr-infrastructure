@@ -236,3 +236,42 @@ variable "data_lake_metadata_prefix" {
   type        = string
   default     = "metadata/email/v1/"
 }
+
+
+# --------------------------------------------------------------------------
+# Reference data library
+# --------------------------------------------------------------------------
+# A second lake, held separately from the synthetic one. It holds observed,
+# non-synthetic material that carries a different classification, so the roles
+# allowed to read it are listed separately rather than inheriting the synthetic
+# lake list. The default is no reader, so access is granted deliberately.
+
+variable "reference_data_lake_reader_role_names" {
+  description = "Team role names given read access to the reference data library. Listed separately from the synthetic lake because the reference corpus carries a different classification. Empty means no team role gets access."
+  type        = list(string)
+  default     = []
+}
+
+variable "reference_data_lake_bucket_arn" {
+  description = "ARN of the reference data library bucket. Required when reference_data_lake_reader_role_names is set."
+  type        = string
+  default     = ""
+}
+
+variable "reference_data_lake_kms_key_arn" {
+  description = "ARN of the reference data library encryption key. Reading an encrypted object needs kms:Decrypt as well as s3:GetObject."
+  type        = string
+  default     = ""
+}
+
+variable "reference_data_lake_dataset_prefix" {
+  description = "Dataset prefix in the reference data library bucket."
+  type        = string
+  default     = "datasets/"
+}
+
+variable "reference_data_lake_metadata_prefix" {
+  description = "Metadata prefix in the reference data library bucket."
+  type        = string
+  default     = "metadata/"
+}
