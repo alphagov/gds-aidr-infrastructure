@@ -6,7 +6,7 @@ This module provisions the central data lake infrastructure for the platform. It
 The data lake resides in the Production account. Datasets are read cross-account from the Development and Staging accounts to ensure a single authoritative copy.
 
 <!--date_added:weds-15-jul-2026-->
-<!--date_updated:weds-04-nov-2026-->
+<!--date_updated:fri-18-dec-2026-->
 
 --- 
 
@@ -139,6 +139,98 @@ What the failures mean:
 
 ---
 
+## Reference data library
+
+A second bucket in the Production account holds reference data: observed,
+scraped or acquired material that synthetic output is measured against. It is
+kept apart from the synthetic lake because it carries a different
+classification, retention period and audit trail.
+
+### Where it is defined
+
+| Item | Value |
+|---|---|
+| Environment | `infrastructure/terraform/environments/reference-data-lake` |
+| State key | `reference-data-lake/terraform.tfstate` |
+| Module | `modules/data-lake`, the same module as the synthetic lake |
+| Bucket | `gds-aidr-reference-data-library` |
+| Key alias | `alias/gds-aidr-reference-data-library` |
+| Audit log group | `/datalake/gds-aidr-reference-data-library/audit` |
+| Lake Formation role | `gds-aidr-reference-lakeformation-register` |
+
+The environment has its own state key, so applying it cannot change or destroy
+the synthetic lake. The role prefix is `gds-aidr-reference` because both lakes
+create a Lake Formation registration role in the same account, and a shared
+prefix would give both roles the same name.
+
+### Layout
+
+The prefixes are generic, `datasets/` and `metadata/`. Domain, source and
+version sit inside the key, so one bucket policy covers every future dataset
+without a Terraform change:
+
+```
+s3://gds-aidr-reference-data-library/
+  datasets/<domain>/<source>/<version>/   the data
+  metadata/<domain>/<source>/<version>/   README.md, schema.md, manifest.json
+```
+
+The full layout for the first dataset is recorded in
+`reference_and_synthetic_data_library_structure.txt`.
+
+### Who can write
+
+No role writes cross-account. `writer_role_arns` is empty by design, so the key
+policy has no `AllowCrossAccountEncrypt` statement and the bucket policy has no
+`AllowCrossAccountWrite` statement. An administrator uploads from inside the
+Production account, which matches the rule that Production is reachable by
+administrators only.
+
+### Who can read
+
+The bucket policy and the key policy trust the Development and Staging account
+roots, as for the synthetic lake. Account root delegates the decision to that
+account, so a team role still needs its own read permission.
+
+That permission is `aws_iam_role_policy.team_reference_data_lake_read` in
+`modules/iam-centralised/main.tf`. It is created only for roles named in
+`reference_data_lake_reader_role_names`, which defaults to `[]` in
+`environments/production-iam/variables.tf`. No team role can read the
+reference library until a role is added to that list and `production-iam` is
+applied. It grants:
+
+* `s3:ListBucket` on the bucket (`ListReferenceDataLake`)
+* `s3:GetObject` on the dataset and metadata prefixes (`ReadReferenceDataLakeObjects`)
+* `kms:Decrypt` and `kms:DescribeKey` on the reference key (`DecryptReferenceDataLakeObjects`)
+
+The reader list is separate from `data_lake_reader_role_names` because the
+reference corpus carries a different classification. Access to the synthetic
+lake does not imply access to the reference library.
+
+### Tags
+
+| Tag | Value | Source |
+|---|---|---|
+| `DataSensitivity` | `reference-observed` | `environments/reference-data-lake/main.tf` |
+| `Owner` | `gds-aidr-admin` | `owner` in `terraform.tfvars` |
+
+`owner` has no default, so a plan fails until the accountable role is set. The
+Owner tag is applied to the bucket, the KMS key, the audit log group and the
+Lake Formation registration role.
+
+### Apply order
+
+`environments/production-iam` reads the remote state of
+`environments/reference-data-lake`, so the reference library is applied first.
+A plan in `production-iam` with an empty reader list reports no changes.
+
+The reference library was applied on 17 December 2026. The key description was
+updated in place on 18 December 2026, and a plan in `environments/data-lake` on
+the same date reported no changes, confirming the shared module change did not
+affect the synthetic lake.
+
+---
+
 
 ## Mermaid Diagram (data-lake)
 
@@ -155,6 +247,8 @@ flowchart LR
   subgraph production ["Production"]
     pdl["Data Lake S3 Bucket"]
     kms["KMS Encryption Key"]
+    rdl["Reference Data Library S3 Bucket"]
+    rkms["Reference KMS Encryption Key"]
     lf["Lake Formation"]
     trail["CloudTrail"]
     logs["CloudWatch Logs"]
@@ -165,6 +259,7 @@ flowchart LR
 
   lf -->|governs access controls| pdl
   pdl -->|encrypted at rest by| kms
+  rdl -->|encrypted at rest by| rkms
   
   pdl -->|logs object-level API activity| trail
   trail -->|delivers audit logs| logs
@@ -213,6 +308,7 @@ module "data_lake" {
 * `create_lakeformation_register_role` (bool, optional): Whether this module creates the Lake Formation registration role itself. Default is `true`.
 * `role_prefix` (string, optional): Prefix for IAM role names created by this module. Default is `gds-aidr`.
 * `audit_log_retention_days` (number, optional): Retention period in days for object-level audit logs. Default is `365`.
+* `kms_key_description` (string, optional): Description recorded on the customer-managed key. Default is `Encryption key for the synthetic data lake.`, so the synthetic lake is unchanged; the reference library passes its own.
 * `tags` (map(string), optional): Tags applied to all resources created by the module.
 
 ### Outputs
