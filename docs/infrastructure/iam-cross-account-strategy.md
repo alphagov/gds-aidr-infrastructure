@@ -1,7 +1,7 @@
 # IAM Cross-Account Strategy (Centralised)
 
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:fri-17-jul-2026--->
+<!--date_updated: fri-18-dec-2026-->
 
 **Description:** Our account strategy is built in conjunction with GDS Engineering Enablement Cloud Platform Team and Secure by Design processes.
 
@@ -268,6 +268,29 @@ A dedicated fourth account (`gds-aidr-data`) may be created in future if the
 data lake exceeds a cost threshold or if other teams need access. Bucket names
 are Terraform-variable-referenced so migration requires no application code
 changes.
+
+### Reference data library (cross-account access)
+
+The reference data library (`gds-aidr-reference-data-library`) is a second
+bucket in the Production account, applied from
+`environments/reference-data-lake` with its own KMS key and state key. It
+holds observed, non-synthetic material, so its access is listed separately
+from the synthetic lake.
+
+* Bucket policy and key policy: the Development and Staging account roots are
+  trusted for read (`AllowCrossAccountRead`, `AllowCrossAccountDecrypt`).
+* Writers: none. `writer_role_arns` is empty, so neither policy has a
+  cross-account write statement. An administrator uploads from inside
+  Production.
+* Team roles: `aws_iam_role_policy.team_reference_data_lake_read` in
+  `modules/iam-centralised` grants `s3:ListBucket`, `s3:GetObject` on the
+  dataset and metadata prefixes, and `kms:Decrypt` and `kms:DescribeKey` on
+  the reference key. It is created only for roles named in
+  `reference_data_lake_reader_role_names` in `environments/production-iam`,
+  which defaults to `[]`.
+
+`environments/production-iam` reads the reference library's remote state, so
+`environments/reference-data-lake` is applied first.
 
 ### Bootstrap (completed)
 

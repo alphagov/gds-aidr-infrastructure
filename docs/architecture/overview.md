@@ -1,7 +1,7 @@
 # Architecture diagrams
 
 <!--date_created: tues-07-july-2026-->
-<!--date_updated: weds-15-july-2026-->
+<!--date_updated: fri-18-dec-2026-->
 
 **Description:** Plain text diagrams describing how the AIDR platform fits together, using Mermaid — a free, open-source diagram syntax that GitHub renders automatically. No paid plan, no API key, no separate rendering step. Open any `.md` file in this folder on GitHub and the diagram displays as a picture directly on the page. No need to open any special tool to understand the system. Each file explains itself in plain English first, then shows the diagram. 
 
@@ -42,6 +42,7 @@ flowchart LR
     pcon["Containers"]
     pcom["Compute"]
     pdl["Data Lake"]
+    prdl["Reference Data Library"]
   end
 
   gdsusers -->|human access, MFA required| development
@@ -129,6 +130,7 @@ flowchart LR
 ## Data lake (`data-lake.md`)
 *[back to top](#architecture-diagrams)*
 
+The Production account holds two buckets built from the same `modules/data-lake` module: the synthetic data library (`gds-aidr-synthetic-data-library`, applied from `environments/data-lake`) and the reference data library (`gds-aidr-reference-data-library`, applied from `environments/reference-data-lake`). Each has its own KMS key, audit log group, Lake Formation registration role and state key. The reference library has no cross-account writers, and team roles read it only once named in `reference_data_lake_reader_role_names`. See [Reference data library](../infrastructure/data-lake.md#reference-data-library).
 
 
 * **Storage:** A single Amazon S3 bucket for datasets and metadata, separated by logical prefixes.
@@ -172,6 +174,7 @@ module "data_lake" {
 * `create_lakeformation_register_role` (bool, optional): Whether this module creates the Lake Formation registration role itself. Default is `true`.
 * `role_prefix` (string, optional): Prefix for IAM role names created by this module. Default is `gds-aidr`.
 * `audit_log_retention_days` (number, optional): Retention period in days for object-level audit logs. Default is `365`.
+* `kms_key_description` (string, optional): Description recorded on the customer-managed key. Default is `Encryption key for the synthetic data lake.`, so the synthetic lake is unchanged; the reference library passes its own.
 * `tags` (map(string), optional): Tags applied to all resources created by the module.
 
 **Outputs**
