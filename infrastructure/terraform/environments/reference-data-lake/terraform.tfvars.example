@@ -1,0 +1,45 @@
+# environments/reference-data-lake/terraform.tfvars.example
+#
+# Copy this file to terraform.tfvars and fill in correct values.
+# DO NOT commit terraform.tfvars. The .gitignore excludes *.tfvars files.
+
+production_account_id = "REPLACE_WITH_PRODUCTION_ACCOUNT_ID"
+
+# Generic prefixes. The domain, source and version levels sit inside the key,
+# for example datasets/email/post-office-horizon-inquiry/v1/, so one bucket
+# policy covers every future dataset without a Terraform change.
+bucket_name     = "gds-aidr-reference-data-library"
+dataset_prefix  = "datasets/"
+metadata_prefix = "metadata/"
+
+# Development and Staging account roots for internal cross-account read.
+# Cross-government roots are added here only after the dataset is classified
+# and approved for sharing.
+reader_account_arns = [
+  "arn:aws:iam::REPLACE_WITH_DEVELOPMENT_ACCOUNT_ID:root",
+  "arn:aws:iam::REPLACE_WITH_STAGING_ACCOUNT_ID:root"
+]
+
+# Empty by design. No workload role writes observed data into the library. An
+# administrator uploads from inside the Production account, which matches the
+# rule that Production is reachable by administrators only.
+writer_role_arns = []
+
+# Role Lake Formation uses to reach the registered metadata location.
+create_lakeformation_register_role = true
+
+# Data lake formation role
+# Only needed when create_lakeformation_register_role is false.
+lakeformation_register_role_arn = null
+
+# Must differ from the synthetic lake, which uses gds-aidr. Both lakes create a
+# Lake Formation registration role in the same account, so a shared prefix
+# would collide.
+role_prefix = "gds-aidr-reference"
+
+audit_log_retention_days = 365
+
+# Role accountable for the reference data library. Recorded as the Owner tag on
+# the bucket, the KMS key, the audit log group and the Lake Formation
+# registration role. Required: there is no default.
+owner = "gds-aidr-admin"

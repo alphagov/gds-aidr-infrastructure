@@ -363,6 +363,47 @@ resource "aws_iam_role_policy" "team_data_lake_read" {
   })
 }
 
+resource "aws_iam_role_policy" "team_reference_data_lake_read" {
+  for_each = {
+    for role_name, role_config in local.team_roles : role_name => role_config
+    if contains(var.reference_data_lake_reader_role_names, role_name) && var.reference_data_lake_bucket_arn != ""
+  }
+
+  name = "${var.role_prefix}-reference-data-lake-read"
+  role = aws_iam_role.team[each.key].name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Sid      = "ListReferenceDataLake"
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket"]
+          Resource = var.reference_data_lake_bucket_arn
+        },
+        {
+          Sid    = "ReadReferenceDataLakeObjects"
+          Effect = "Allow"
+          Action = ["s3:GetObject"]
+          Resource = [
+            "${var.reference_data_lake_bucket_arn}/${var.reference_data_lake_dataset_prefix}*",
+            "${var.reference_data_lake_bucket_arn}/${var.reference_data_lake_metadata_prefix}*"
+          ]
+        }
+      ],
+      var.reference_data_lake_kms_key_arn != "" ? [
+        {
+          Sid      = "DecryptReferenceDataLakeObjects"
+          Effect   = "Allow"
+          Action   = ["kms:Decrypt", "kms:DescribeKey"]
+          Resource = var.reference_data_lake_kms_key_arn
+        }
+      ] : []
+    )
+  })
+}
+
 # PowerUserAccess — attached to roles where full_access = true
 resource "aws_iam_role_policy_attachment" "team_power" {
   for_each = { for k, v in local.team_roles : k => v if v.full_access }

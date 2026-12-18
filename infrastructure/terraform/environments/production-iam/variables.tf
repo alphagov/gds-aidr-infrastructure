@@ -123,3 +123,9 @@ variable "data_lake_reader_role_names" {
   type        = list(string)
   default     = ["data-scientist", "developer", "analyst", "explorer"]
 }
+
+variable "reference_data_lake_reader_role_names" {
+  description = "Team role names given read access to the reference data library. Listed separately from the synthetic lake because the reference corpus might carry a different classification. Empty means no team role gets access."
+  type        = list(string)
+  default     = []
+}
